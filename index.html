@@ -1,0 +1,1185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXUS OMEGA | Command Interface</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+ --cyan:#50edff;
+ --blue:#477aff;
+ --purple:#a477ff;
+ --green:#55ffbc;
+ --red:#ff537b;
+ --panel:rgba(7,15,31,.84);
+ --border:rgba(87,196,255,.22);
+}
+
+*{box-sizing:border-box}
+body{
+ margin:0;background:#02050e;color:#dcecff;
+ font-family:Inter,sans-serif;overflow:hidden;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+
+#universe{
+ position:fixed;inset:0;width:100%;height:100%;
+ z-index:-2;
+}
+
+body:before{
+ content:"";position:fixed;inset:0;z-index:8;
+ pointer-events:none;
+ background:
+ radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55)),
+ linear-gradient(transparent 50%,rgba(70,170,255,.018) 50%);
+ background-size:100% 100%,100% 4px;
+}
+
+#app{height:100dvh;display:flex;flex-direction:column}
+
+header{
+ height:65px;flex-shrink:0;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 24px;background:#030611d9;
+ border-bottom:1px solid var(--border);
+ backdrop-filter:blur(18px);
+ z-index:5;
+}
+
+.brand{
+ font:800 18px Orbitron;letter-spacing:4px;
+ color:var(--cyan);
+ text-shadow:0 0 20px #50edff77;
+}
+.brand span{color:white}
+
+.header-status{
+ font:10px Orbitron;color:var(--green);
+ animation:pulse 2s infinite;
+}
+@keyframes pulse{50%{opacity:.4}}
+
+.header-right{display:flex;gap:10px}
+button{
+ background:#09172b;border:1px solid var(--border);
+ color:var(--cyan);padding:9px 12px;
+ border-radius:4px;font-size:10px;
+ transition:.25s;
+}
+button:hover{
+ border-color:var(--cyan);
+ box-shadow:0 0 18px #50edff33;
+ transform:translateY(-1px);
+}
+button:disabled{opacity:.35;cursor:not-allowed}
+
+main{
+ flex:1;min-height:0;
+ display:grid;
+ grid-template-columns:220px minmax(0,1fr) 275px;
+ gap:11px;padding:11px;
+}
+
+.panel{
+ background:var(--panel);
+ border:1px solid var(--border);
+ backdrop-filter:blur(16px);
+ border-radius:8px;min-width:0;overflow:hidden;
+ box-shadow:inset 0 1px 0 #ffffff08,0 10px 40px #0005;
+ transition:border-color .3s,box-shadow .3s;
+}
+.panel:hover{border-color:#50edff66}
+
+.panel-title{
+ padding:14px;border-bottom:1px solid var(--border);
+ font:600 10px Orbitron;letter-spacing:2px;color:var(--cyan);
+}
+
+.side{display:flex;flex-direction:column;gap:11px;min-height:0}
+
+.nav-items{padding:10px}
+.nav-item{
+ width:100%;display:flex;justify-content:space-between;
+ padding:13px 11px;margin:3px 0;
+ background:transparent;border:1px solid transparent;
+ color:#92a6c4;text-align:left;border-radius:4px;font-size:10px;
+}
+.nav-item:hover,.nav-item.active{
+ background:#0b2842;border-color:var(--border);color:white;
+}
+
+.metric-list{padding:13px}
+.metric{margin-bottom:17px}
+.metric-label{
+ font-size:9px;color:#91a4c3;
+ display:flex;justify-content:space-between;
+}
+.track{height:3px;background:#19263b;margin-top:8px}
+.track div{
+ height:100%;background:var(--cyan);
+ box-shadow:0 0 10px var(--cyan);
+ transition:width .7s;
+}
+
+.center{min-width:0;display:flex;flex-direction:column;gap:11px}
+
+.top-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.stat{
+ padding:13px;background:var(--panel);
+ border:1px solid var(--border);border-radius:7px;
+}
+.stat small{font:9px Orbitron;color:#8ca6c9}
+.stat strong{
+ display:block;font:18px Orbitron;
+ color:var(--cyan);margin-top:8px;
+ text-shadow:0 0 15px #50edff55;
+}
+
+.planet-box{flex:1;min-height:240px;position:relative}
+#planet{width:100%;height:100%;display:block;touch-action:none}
+.planet-label{
+ position:absolute;top:15px;left:17px;
+ font:10px Orbitron;color:var(--cyan);pointer-events:none;
+}
+.coordinates{
+ position:absolute;bottom:15px;left:17px;
+ color:#7895b9;font:9px monospace;pointer-events:none;
+}
+.planet-controls{
+ position:absolute;bottom:12px;right:12px;
+ display:flex;gap:6px;
+}
+.planet-controls button{font-size:9px}
+
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.chart-panel{padding:13px;min-height:145px}
+.chart-title{font:10px Orbitron;color:var(--cyan);margin-bottom:10px}
+canvas.chart{width:100%;height:90px;display:block}
+
+.right-panel{display:flex;flex-direction:column;min-height:0}
+.right-content{padding:12px;overflow:auto;flex:1}
+.section-heading{
+ font:10px Orbitron;color:var(--cyan);margin:8px 0 15px;
+}
+.node-canvas{width:100%;height:145px;display:block}
+.event{
+ border-left:2px solid var(--cyan);padding:5px 10px;
+ margin:12px 0;font-size:10px;color:#a5b7d0;
+ animation:eventAppear .4s ease;
+}
+.event time{display:block;color:#5f86b7;margin-top:5px}
+@keyframes eventAppear{
+ from{opacity:0;transform:translateX(10px)}
+ to{opacity:1;transform:translateX(0)}
+}
+
+.terminal{
+ margin-top:17px;border:1px solid var(--border);
+ background:#02060d;border-radius:5px;
+}
+.terminal-output{
+ height:140px;padding:10px;overflow:auto;
+ font:10px/1.8 monospace;color:var(--green);
+ white-space:pre-wrap;
+}
+.terminal-input{
+ display:flex;align-items:center;
+ border-top:1px solid var(--border);
+ padding:9px;gap:8px;
+}
+.terminal-input span{color:var(--cyan);font:12px monospace}
+.terminal-input input{
+ flex:1;min-width:0;background:transparent;
+ border:0;outline:0;color:white;font:10px monospace;
+}
+
+.scanner-track{
+ height:4px;background:#18263b;margin:12px 0;
+}
+.scanner-fill{
+ width:0;height:100%;background:var(--cyan);
+ box-shadow:0 0 12px var(--cyan);
+ transition:width .2s;
+}
+
+footer{
+ height:27px;flex-shrink:0;padding:6px 17px;
+ display:flex;justify-content:space-between;
+ color:#57708f;font:8px Orbitron;
+ border-top:1px solid var(--border);
+ z-index:5;
+}
+
+#intro{
+ position:fixed;inset:0;z-index:20;
+ background:#02050e;display:flex;
+ flex-direction:column;align-items:center;
+ justify-content:center;text-align:center;
+ transition:opacity 1s,visibility 1s;
+}
+#intro h1{
+ font:800 clamp(35px,8vw,75px) Orbitron;
+ letter-spacing:9px;color:var(--cyan);
+ text-shadow:0 0 35px #50edff88;
+}
+#intro p{font:10px Orbitron;color:#7997bb;letter-spacing:4px}
+#intro button{margin-top:28px;padding:15px 30px}
+#intro.hide{opacity:0;visibility:hidden;pointer-events:none}
+
+@media(max-width:950px){
+ main{grid-template-columns:185px minmax(0,1fr)}
+ .right-panel{display:none}
+}
+@media(max-width:600px){
+ header{padding:0 10px;height:55px}
+ .brand{font-size:14px;letter-spacing:2px}
+ .header-status{font-size:8px}
+ main{display:flex;flex-direction:column;overflow:auto}
+ .side{display:none}
+ .center{min-height:720px}
+ .top-stats{grid-template-columns:repeat(2,1fr)}
+ .planet-box{min-height:350px}
+ .bottom-grid{grid-template-columns:1fr}
+ footer{font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation-duration:.01ms!important}
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="universe"></canvas>
+
+<div id="intro">
+ <p>CLASSIFIED SYSTEM // ACCESS REQUIRED</p>
+ <h1>NEXUS OMEGA</h1>
+ <p>THE FUTURE IS AN INTERFACE</p>
+ <button id="enterBtn">INITIALIZE SYSTEM →</button>
+</div>
+
+<div id="app">
+
+<header>
+ <div class="brand">NEXUS<span> / OMEGA</span></div>
+ <div class="header-status">● CORE ONLINE</div>
+ <div class="header-right">
+  <button id="soundBtn">SOUND OFF</button>
+  <button id="fullscreenBtn">⛶</button>
+ </div>
+</header>
+
+<main>
+
+<!-- LEFT PANEL -->
+<aside class="side">
+
+ <div class="panel">
+  <div class="panel-title">MAINFRAME NAVIGATION</div>
+  <div class="nav-items">
+   <button class="nav-item active" data-target="overview">OVERVIEW <span>01</span></button>
+   <button class="nav-item" data-target="neural">NEURAL NETWORK <span>02</span></button>
+   <button class="nav-item" data-target="scanner">DEEP SCANNER <span>03</span></button>
+   <button class="nav-item" data-target="terminal">COMMAND LINE <span>04</span></button>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div class="panel-title">CORE TELEMETRY</div>
+  <div class="metric-list">
+   <div class="metric">
+    <div class="metric-label">CPU LOAD <span id="cpuText">42%</span></div>
+    <div class="track"><div id="cpuBar" style="width:42%"></div></div>
+   </div>
+   <div class="metric">
+    <div class="metric-label">MEMORY <span id="memText">67%</span></div>
+    <div class="track"><div id="memBar" style="width:67%"></div></div>
+   </div>
+   <div class="metric">
+    <div class="metric-label">ENERGY <span id="energyText">91%</span></div>
+    <div class="track"><div id="energyBar" style="width:91%"></div></div>
+   </div>
+   <div class="metric">
+    <div class="metric-label">NETWORK <span id="netText">78%</span></div>
+    <div class="track"><div id="netBar" style="width:78%"></div></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="panel" style="padding:15px;flex:1">
+  <div class="section-heading">SYSTEM INFORMATION</div>
+  <div class="metric-label">VERSION</div>
+  <p style="font:11px monospace">OMEGA 7.4.21</p>
+  <div class="metric-label">ENVIRONMENT</div>
+  <p style="font:11px monospace">LOCAL SIMULATION</p>
+  <div class="metric-label">SECURITY</div>
+  <p style="font:11px monospace;color:var(--green)">INTERFACE ACTIVE</p>
+  <div class="metric-label">ENGINE</div>
+  <p style="font:11px monospace">THREE.JS WEBGL</p>
+ </div>
+
+</aside>
+
+<!-- MAIN DISPLAY -->
+<section class="center">
+
+ <div class="top-stats">
+  <div class="stat"><small>ACTIVE NODES</small><strong id="nodes">1,284</strong></div>
+  <div class="stat"><small>DATA FLOW</small><strong id="flow">8.42 TB</strong></div>
+  <div class="stat"><small>CORE TEMP</small><strong id="temp">38.4°</strong></div>
+  <div class="stat"><small>UPTIME</small><strong id="uptime">00:00</strong></div>
+ </div>
+
+ <div class="panel planet-box" id="overview">
+  <div class="planet-label">◈ PLANETARY SIMULATION // EARTH-01</div>
+  <div id="planet"></div>
+  <div class="coordinates" id="coordinates">PLANETARY VIEW ACTIVE</div>
+  <div class="planet-controls">
+   <button id="resetBtn">RESET VIEW</button>
+   <button id="rotateBtn">PAUSE ROTATION</button>
+  </div>
+ </div>
+
+ <div class="bottom-grid">
+  <div class="panel chart-panel">
+   <div class="chart-title">REAL-TIME DATA STREAM</div>
+   <canvas class="chart" id="chart"></canvas>
+  </div>
+  <div class="panel chart-panel">
+   <div class="chart-title">SYSTEM FREQUENCY</div>
+   <canvas class="chart" id="wave"></canvas>
+  </div>
+ </div>
+
+</section>
+
+<!-- RIGHT PANEL -->
+<aside class="panel right-panel">
+ <div class="panel-title">INTELLIGENCE MODULE</div>
+ <div class="right-content">
+
+  <div id="neural">
+   <div class="section-heading">NEURAL NETWORK</div>
+   <canvas id="neuralCanvas" class="node-canvas"></canvas>
+  </div>
+
+  <div class="section-heading">EVENT LOG</div>
+  <div id="events">
+   <div class="event">CORE INITIALIZED<time>BOOT SEQUENCE</time></div>
+   <div class="event">NEURAL LINKS ESTABLISHED<time>NETWORK</time></div>
+   <div class="event">PLANETARY MODEL LOADED<time>3D ENGINE</time></div>
+  </div>
+
+  <button id="checkBtn" style="width:100%">RUN SYSTEM CHECK</button>
+
+  <div id="scanner" style="margin-top:25px">
+   <div class="section-heading">GLOBAL SCANNER</div>
+   <button id="scanBtn" style="width:100%">INITIATE GLOBAL SCAN</button>
+   <div class="scanner-track"><div class="scanner-fill" id="scanFill"></div></div>
+   <p id="scanStatus" style="font:9px monospace;color:var(--green)">Scanner standing by.</p>
+  </div>
+
+  <div id="terminal">
+   <div class="section-heading">COMMAND TERMINAL</div>
+   <div class="terminal">
+    <div class="terminal-output" id="output">NEXUS OMEGA OS
+Version 7.4.21
+
+Connection established.
+Type HELP to access commands.</div>
+    <div class="terminal-input">
+     <span>></span>
+     <input id="command" placeholder="Enter command..." autocomplete="off">
+    </div>
+   </div>
+  </div>
+
+ </div>
+</aside>
+
+</main>
+
+<footer>
+ <span>NEXUS OMEGA // EXPERIMENTAL INTERFACE</span>
+ <span>SIMULATED TELEMETRY</span>
+ <span id="footerClock">00:00:00</span>
+</footer>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import {OrbitControls} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+import {EffectComposer} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js';
+
+import {RenderPass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js';
+
+import {UnrealBloomPass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
+import {OutputPass} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js';
+
+// ==========================================
+// 01. INTRO SEQUENCE
+// ==========================================
+
+document.getElementById('enterBtn').addEventListener('click',()=>{
+ document.getElementById('intro').classList.add('hide');
+ addEvent('OPERATOR ENTERED SYSTEM');
+ beep(440,.2);
+});
+
+// ==========================================
+// 02. THREE.JS SCENE
+// ==========================================
+
+const mount=document.getElementById('planet');
+
+const scene=new THREE.Scene();
+scene.background=null;
+
+const camera=new THREE.PerspectiveCamera(42,1,.1,150);
+camera.position.set(0,0,7);
+
+const renderer=new THREE.WebGLRenderer({
+ alpha:true,
+ antialias:true,
+ powerPreference:'high-performance'
+});
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(mount.clientWidth,mount.clientHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+mount.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.dampingFactor=.05;
+controls.minDistance=3.5;
+controls.maxDistance=11;
+controls.autoRotate=true;
+controls.autoRotateSpeed=.5;
+
+// POST PROCESSING
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+
+const bloom=new UnrealBloomPass(
+ new THREE.Vector2(mount.clientWidth,mount.clientHeight),
+ .85,.55,.18
+);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// LIGHTING
+scene.add(new THREE.AmbientLight(0x304e83,1.3));
+
+const sun=new THREE.DirectionalLight(0xffe5c2,3.5);
+sun.position.set(5,3,5);
+scene.add(sun);
+
+const blueLight=new THREE.PointLight(0x167aff,25,18);
+blueLight.position.set(-5,-2,3);
+scene.add(blueLight);
+
+// ==========================================
+// 03. REALISTIC EARTH
+// ==========================================
+
+const loader=new THREE.TextureLoader();
+const textureBase=
+'https://threejs.org/examples/textures/planets/';
+
+function loadTexture(name){
+ const texture=loader.load(textureBase+name);
+ texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
+}
+
+const earthMap=loadTexture('earth_atmos_2048.jpg');
+const earthNormal=loader.load(textureBase+'earth_normal_2048.jpg');
+const earthSpecular=loader.load(textureBase+'earth_specular_2048.jpg');
+const nightMap=loadTexture('earth_lights_2048.png');
+const cloudMap=loadTexture('earth_clouds_1024.png');
+
+const globe=new THREE.Mesh(
+ new THREE.SphereGeometry(1.8,128,128),
+ new THREE.MeshPhongMaterial({
+  map:earthMap,
+  normalMap:earthNormal,
+  specularMap:earthSpecular,
+  specular:new THREE.Color(0x496d91),
+  shininess:22,
+  emissiveMap:nightMap,
+  emissive:new THREE.Color(0xffa75b),
+  emissiveIntensity:1.15
+ })
+);
+scene.add(globe);
+
+// CLOUDS
+const clouds=new THREE.Mesh(
+ new THREE.SphereGeometry(1.825,96,96),
+ new THREE.MeshPhongMaterial({
+  map:cloudMap,
+  transparent:true,
+  opacity:.35,
+  depthWrite:false
+ })
+);
+scene.add(clouds);
+
+// ATMOSPHERIC SCATTERING EFFECT
+const atmosphere=new THREE.Mesh(
+ new THREE.SphereGeometry(1.94,96,96),
+ new THREE.ShaderMaterial({
+  vertexShader:`
+   varying vec3 vNormal;
+   varying vec3 vView;
+   void main(){
+    vNormal=normalize(normalMatrix*normal);
+    vec4 mvPosition=modelViewMatrix*vec4(position,1.);
+    vView=normalize(-mvPosition.xyz);
+    gl_Position=projectionMatrix*mvPosition;
+   }
+  `,
+  fragmentShader:`
+   varying vec3 vNormal;
+   varying vec3 vView;
+   void main(){
+    float rim=pow(
+     1.-max(dot(normalize(vNormal),normalize(vView)),0.),
+     3.
+    );
+    gl_FragColor=vec4(.12,.48,1.,rim*.75);
+   }
+  `,
+  transparent:true,
+  blending:THREE.AdditiveBlending,
+  side:THREE.BackSide,
+  depthWrite:false
+ })
+);
+scene.add(atmosphere);
+
+// ==========================================
+// 04. ORBITAL SYSTEM
+// ==========================================
+
+const orbitalGroup=new THREE.Group();
+scene.add(orbitalGroup);
+
+for(let i=0;i<5;i++){
+ const orbit=new THREE.Mesh(
+  new THREE.TorusGeometry(2.2+i*.24,.003,4,160),
+  new THREE.MeshBasicMaterial({
+   color:i%2?0x8c63ff:0x40dfff,
+   transparent:true,
+   opacity:.23
+  })
+ );
+ orbit.rotation.set(
+  Math.random()*Math.PI,
+  Math.random()*Math.PI,
+  Math.random()*Math.PI
+ );
+ orbitalGroup.add(orbit);
+}
+
+// SATELLITE
+const satellite=new THREE.Group();
+
+const satelliteBody=new THREE.Mesh(
+ new THREE.BoxGeometry(.13,.13,.19),
+ new THREE.MeshStandardMaterial({
+  color:0xc6eaff,metalness:.8
+ })
+);
+satellite.add(satelliteBody);
+
+const wingMat=new THREE.MeshBasicMaterial({color:0x45aaff});
+
+const wing1=new THREE.Mesh(
+ new THREE.BoxGeometry(.5,.04,.16),wingMat
+);
+wing1.position.x=.3;
+satellite.add(wing1);
+
+const wing2=wing1.clone();
+wing2.position.x=-.3;
+satellite.add(wing2);
+
+scene.add(satellite);
+
+// PLANET MARKERS
+const markers=new THREE.Group();
+scene.add(markers);
+
+for(let i=0;i<25;i++){
+ const marker=new THREE.Mesh(
+  new THREE.SphereGeometry(.025,8,8),
+  new THREE.MeshBasicMaterial({color:0x65eaff})
+ );
+
+ const a=Math.random()*Math.PI*2;
+ const b=Math.acos(2*Math.random()-1);
+
+ marker.position.set(
+  1.85*Math.sin(b)*Math.cos(a),
+  1.85*Math.cos(b),
+  1.85*Math.sin(b)*Math.sin(a)
+ );
+
+ markers.add(marker);
+}
+
+// ==========================================
+// 05. DEEP SPACE PARTICLES
+// ==========================================
+
+const particleCount=4500;
+const positions=new Float32Array(particleCount*3);
+const colors=new Float32Array(particleCount*3);
+
+for(let i=0;i<particleCount;i++){
+ const i3=i*3;
+
+ positions[i3]=(Math.random()-.5)*100;
+ positions[i3+1]=(Math.random()-.5)*100;
+ positions[i3+2]=(Math.random()-.5)*100;
+
+ const blue=.65+Math.random()*.35;
+ colors[i3]=blue*.45;
+ colors[i3+1]=blue*.8;
+ colors[i3+2]=blue;
+}
+
+const starGeometry=new THREE.BufferGeometry();
+starGeometry.setAttribute(
+ 'position',new THREE.BufferAttribute(positions,3)
+);
+starGeometry.setAttribute(
+ 'color',new THREE.BufferAttribute(colors,3)
+);
+
+const starMaterial=new THREE.PointsMaterial({
+ size:.09,
+ vertexColors:true,
+ transparent:true,
+ opacity:.8,
+ sizeAttenuation:true,
+ blending:THREE.AdditiveBlending
+});
+
+const deepSpace=new THREE.Points(starGeometry,starMaterial);
+scene.add(deepSpace);
+
+// ==========================================
+// 06. ANIMATION ENGINE
+// ==========================================
+
+let angle=0;
+let rotating=true;
+
+function animate3D(){
+ requestAnimationFrame(animate3D);
+
+ if(rotating){
+  globe.rotation.y+=.0007;
+  clouds.rotation.y+=.00085;
+  angle+=.003;
+
+  orbitalGroup.rotation.y+=.00025;
+  orbitalGroup.rotation.x+=.0001;
+  deepSpace.rotation.y+=.000025;
+ }
+
+ satellite.position.set(
+  Math.cos(angle)*2.55,
+  Math.sin(angle)*.85,
+  Math.sin(angle)*2.1
+ );
+
+ satellite.lookAt(0,0,0);
+
+ controls.update();
+ composer.render();
+}
+
+animate3D();
+
+new ResizeObserver(()=>{
+ const w=mount.clientWidth;
+ const h=mount.clientHeight;
+ if(!w||!h)return;
+
+ camera.aspect=w/h;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(w,h);
+ composer.setSize(w,h);
+}).observe(mount);
+
+document.getElementById('rotateBtn').onclick=()=>{
+ rotating=!rotating;
+ controls.autoRotate=rotating;
+ document.getElementById('rotateBtn').textContent=
+ rotating?'PAUSE ROTATION':'RESUME ROTATION';
+};
+
+document.getElementById('resetBtn').onclick=()=>{
+ camera.position.set(0,0,7);
+ controls.target.set(0,0,0);
+ controls.update();
+};
+
+// ==========================================
+// 07. BACKGROUND STARFIELD
+// ==========================================
+
+const bg=document.getElementById('universe');
+const ctx=bg.getContext('2d');
+let stars=[];
+
+function resizeBG(){
+ bg.width=innerWidth*devicePixelRatio;
+ bg.height=innerHeight*devicePixelRatio;
+
+ bg.style.width=innerWidth+'px';
+ bg.style.height=innerHeight+'px';
+
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+ stars=Array.from({length:240},()=>({
+  x:Math.random()*innerWidth,
+  y:Math.random()*innerHeight,
+  r:Math.random()*1.5+.2,
+  v:Math.random()*.3+.05
+ }));
+}
+
+resizeBG();
+window.addEventListener('resize',resizeBG);
+
+function drawBG(){
+ ctx.clearRect(0,0,innerWidth,innerHeight);
+
+ stars.forEach(s=>{
+  s.y-=s.v;
+  if(s.y<0)s.y=innerHeight;
+
+  ctx.fillStyle='rgba(115,193,255,.7)';
+  ctx.beginPath();
+  ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ requestAnimationFrame(drawBG);
+}
+drawBG();
+
+// ==========================================
+// 08. TELEMETRY ENGINE
+// ==========================================
+
+const random=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+
+function updateTelemetry(){
+ ['cpu','mem','energy','net'].forEach(id=>{
+  const value=random(30,98);
+
+  document.getElementById(id+'Text').textContent=value+'%';
+  document.getElementById(id+'Bar').style.width=value+'%';
+ });
+
+ document.getElementById('nodes').textContent=
+ random(1100,1800).toLocaleString();
+
+ document.getElementById('flow').textContent=
+ (Math.random()*10).toFixed(2)+' TB';
+
+ document.getElementById('temp').textContent=
+ (35+Math.random()*8).toFixed(1)+'°';
+}
+
+setInterval(updateTelemetry,1800);
+
+let seconds=0;
+
+setInterval(()=>{
+ seconds++;
+
+ document.getElementById('uptime').textContent=
+ String(Math.floor(seconds/60)).padStart(2,'0')+':'+
+ String(seconds%60).padStart(2,'0');
+
+ document.getElementById('footerClock').textContent=
+ new Date().toLocaleTimeString();
+},1000);
+
+// ==========================================
+// 09. DATA VISUALIZATION
+// ==========================================
+
+function drawChart(id,type){
+ const c=document.getElementById(id);
+ const g=c.getContext('2d');
+
+ let data=Array.from({length:60},()=>random(15,80));
+
+ function draw(){
+  const w=c.clientWidth;
+  const h=c.clientHeight;
+
+  if(!w||!h){
+   requestAnimationFrame(draw);
+   return;
+  }
+
+  c.width=w*devicePixelRatio;
+  c.height=h*devicePixelRatio;
+
+  g.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  data.push(random(15,80));
+  data.shift();
+
+  g.clearRect(0,0,w,h);
+  g.strokeStyle='rgba(65,180,255,.1)';
+
+  for(let i=1;i<5;i++){
+   g.beginPath();
+   g.moveTo(0,h*i/5);
+   g.lineTo(w,h*i/5);
+   g.stroke();
+  }
+
+  g.beginPath();
+
+  data.forEach((v,i)=>{
+   const x=i*w/(data.length-1);
+   const y=h-v/100*h;
+
+   if(i===0)g.moveTo(x,y);
+   else g.lineTo(x,y);
+  });
+
+  g.strokeStyle=type?'#a477ff':'#50edff';
+  g.lineWidth=1.7;
+  g.shadowBlur=8;
+  g.shadowColor=g.strokeStyle;
+  g.stroke();
+  g.shadowBlur=0;
+
+  requestAnimationFrame(draw);
+ }
+
+ draw();
+}
+
+drawChart('chart',0);
+drawChart('wave',1);
+
+// ==========================================
+// 10. NEURAL NETWORK
+// ==========================================
+
+const nc=document.getElementById('neuralCanvas');
+const ng=nc.getContext('2d');
+
+const neurons=Array.from({length:25},()=>({
+ x:Math.random(),
+ y:Math.random(),
+ p:Math.random()*6
+}));
+
+function drawNeural(){
+ const w=nc.clientWidth;
+ const h=nc.clientHeight;
+
+ nc.width=w*devicePixelRatio;
+ nc.height=h*devicePixelRatio;
+
+ ng.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ ng.clearRect(0,0,w,h);
+
+ neurons.forEach((n,i)=>{
+  neurons.slice(i+1).forEach(m=>{
+   const dx=(n.x-m.x)*w;
+   const dy=(n.y-m.y)*h;
+
+   if(Math.hypot(dx,dy)<65){
+    ng.strokeStyle='rgba(65,190,255,.18)';
+    ng.beginPath();
+    ng.moveTo(n.x*w,n.y*h);
+    ng.lineTo(m.x*w,m.y*h);
+    ng.stroke();
+   }
+  });
+
+  n.p+=.03;
+
+  ng.fillStyle=
+   `rgba(80,237,255,${.5+Math.sin(n.p)*.5})`;
+
+  ng.beginPath();
+  ng.arc(n.x*w,n.y*h,2,0,Math.PI*2);
+  ng.fill();
+ });
+
+ requestAnimationFrame(drawNeural);
+}
+
+drawNeural();
+
+// ==========================================
+// 11. EVENT LOGGER
+// ==========================================
+
+window.addEvent=function(message){
+ const box=document.getElementById('events');
+ const item=document.createElement('div');
+
+ item.className='event';
+ item.appendChild(document.createTextNode(message));
+
+ const time=document.createElement('time');
+ time.textContent=new Date().toLocaleTimeString();
+
+ item.appendChild(time);
+ box.prepend(item);
+
+ while(box.children.length>8){
+  box.lastChild.remove();
+ }
+};
+
+// ==========================================
+// 12. GLOBAL SCANNER
+// ==========================================
+
+let scanning=false;
+
+function runScan(){
+ if(scanning)return;
+ scanning=true;
+
+ const status=document.getElementById('scanStatus');
+ const fill=document.getElementById('scanFill');
+ const button=document.getElementById('scanBtn');
+
+ let progress=0;
+ button.disabled=true;
+ status.textContent='Initializing simulated scan...';
+
+ addEvent('GLOBAL SCAN INITIATED');
+
+ const timer=setInterval(()=>{
+  progress=Math.min(100,progress+random(7,16));
+
+  fill.style.width=progress+'%';
+  status.textContent='Scanning: '+progress+'%';
+
+  if(progress>=100){
+   clearInterval(timer);
+   scanning=false;
+   button.disabled=false;
+
+   status.textContent='SCAN COMPLETE. SIMULATED ENVIRONMENT CLEAR.';
+   addEvent('GLOBAL SCAN COMPLETED');
+  }
+ },350);
+}
+
+document.getElementById('scanBtn').onclick=runScan;
+
+document.getElementById('checkBtn').onclick=()=>{
+ updateTelemetry();
+ addEvent('MANUAL SYSTEM CHECK COMPLETED');
+ beep(650,.1);
+};
+
+// ==========================================
+// 13. COMMAND TERMINAL
+// ==========================================
+
+const terminalOutput=document.getElementById('output');
+const commandInput=document.getElementById('command');
+
+const commands={
+ help:()=>`AVAILABLE COMMANDS
+
+HELP       - Show command list
+STATUS     - System status
+SCAN       - Start global scan
+ORBIT      - Toggle planet rotation
+CLEAR      - Clear terminal
+TIME       - Current time
+MATRIX     - Hidden transmission
+WHOAMI     - Identify operator
+REBOOT     - Reset visual telemetry
+VERSION    - Engine version`,
+
+ status:()=>`CORE: ONLINE
+PLANETARY ENGINE: RUNNING
+NEURAL MODULE: ACTIVE
+NETWORK: SIMULATED
+SECURITY: INTERFACE ACTIVE`,
+
+ scan:()=>{
+  runScan();
+  return 'SIMULATED SCAN STARTED.';
+ },
+
+ orbit:()=>{
+  document.getElementById('rotateBtn').click();
+  return 'ORBIT SETTINGS UPDATED.';
+ },
+
+ time:()=>new Date().toString(),
+
+ matrix:()=>`TRANSMISSION RECEIVED...
+
+THE SYSTEM DOES NOT OBSERVE YOU.
+IT OBSERVES THE WORLD AROUND IT.
+
+END TRANSMISSION.`,
+
+ whoami:()=>`OPERATOR IDENTIFIED.
+ACCESS LEVEL: EXPLORER
+SESSION: LOCAL`,
+
+ reboot:()=>{
+  updateTelemetry();
+  return 'VISUAL TELEMETRY RESET.';
+ },
+
+ version:()=>`NEXUS OMEGA
+VERSION 7.4.21
+THREE.JS WEBGL ENGINE`
+};
+
+commandInput.addEventListener('keydown',e=>{
+ if(e.key!=='Enter')return;
+
+ const cmd=commandInput.value.trim().toLowerCase();
+ if(!cmd)return;
+
+ if(cmd==='clear'){
+  terminalOutput.textContent='';
+  commandInput.value='';
+  return;
+ }
+
+ const response=commands[cmd]
+  ?commands[cmd]()
+  :'COMMAND NOT RECOGNIZED. TYPE HELP.';
+
+ terminalOutput.textContent+=
+  `\n\n> ${cmd}\n${response}`;
+
+ terminalOutput.scrollTop=terminalOutput.scrollHeight;
+ commandInput.value='';
+
+ addEvent('COMMAND EXECUTED: '+cmd.toUpperCase());
+ beep(500,.08);
+});
+
+// ==========================================
+// 14. NAVIGATION
+// ==========================================
+
+document.querySelectorAll('.nav-item').forEach(button=>{
+ button.addEventListener('click',()=>{
+  document.querySelectorAll('.nav-item').forEach(b=>{
+   b.classList.remove('active');
+  });
+
+  button.classList.add('active');
+
+  const target=document.getElementById(button.dataset.target);
+
+  target?.scrollIntoView({
+   behavior:'smooth',
+   block:'center'
+  });
+
+  addEvent(button.dataset.target.toUpperCase()+' MODULE SELECTED');
+ });
+});
+
+// ==========================================
+// 15. AUDIO ENGINE
+// ==========================================
+
+let audio=null;
+let soundEnabled=false;
+
+function beep(freq,duration){
+ if(!soundEnabled||!audio)return;
+
+ if(audio.state==='suspended')audio.resume();
+
+ const osc=audio.createOscillator();
+ const gain=audio.createGain();
+
+ osc.frequency.value=freq;
+ osc.type='sine';
+
+ gain.gain.setValueAtTime(.05,audio.currentTime);
+ gain.gain.exponentialRampToValueAtTime(
+  .001,audio.currentTime+duration
+ );
+
+ osc.connect(gain);
+ gain.connect(audio.destination);
+
+ osc.start();
+ osc.stop(audio.currentTime+duration);
+}
+
+document.getElementById('soundBtn').onclick=async()=>{
+ soundEnabled=!soundEnabled;
+
+ document.getElementById('soundBtn').textContent=
+ soundEnabled?'SOUND ON':'SOUND OFF';
+
+ if(soundEnabled){
+  if(!audio){
+   audio=new(window.AudioContext||window.webkitAudioContext)();
+  }
+  await audio.resume();
+  beep(440,.15);
+ }
+};
+
+// ==========================================
+// 16. FULLSCREEN
+// ==========================================
+
+document.getElementById('fullscreenBtn').onclick=()=>{
+ if(!document.fullscreenElement){
+  document.documentElement.requestFullscreen?.();
+ }else{
+  document.exitFullscreen?.();
+ }
+};
+
+addEvent('OMEGA ENGINE SUCCESSFULLY INITIALIZED');
+
+</script>
+</body>
+</html>
